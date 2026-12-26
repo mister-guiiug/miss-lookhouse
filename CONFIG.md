@@ -120,7 +120,7 @@ Rien à poser sur GitHub. Il faut la CLI Supabase et le mot de passe de la base
 (demandé interactivement par `link`) :
 
 ```bash
-supabase link --project-ref ypcpvliriceprnmilxkd && supabase db push
+supabase link --project-ref ypcpvliriceprnmilxkd && supabase db push --remote
 ```
 
 Le dépôt expose le second geste en raccourci :

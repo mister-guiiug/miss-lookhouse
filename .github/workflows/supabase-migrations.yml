@@ -63,7 +63,7 @@ jobs:
             echo '     puis relancer : Actions › Supabase migrations › Run workflow.'
             echo ''
             echo '  2. Ou les appliquer depuis un poste, sans rien poser ici :'
-            echo '       supabase link --project-ref <ref> && supabase db push'
+            echo '       supabase link --project-ref <ref> && supabase db push --remote'
             echo ''
             echo 'Marche à suivre détaillée : CONFIG.md à la racine du dépôt.'
             exit 1
@@ -83,5 +83,8 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_ID"
-          supabase db push
+          # La CLI 3 vise la base LOCALE par défaut : `--remote` désigne le projet lié,
+          # et `--yes` est exigé hors terminal. Même commande que le socle
+          # (dev-pwa-config, action supabase-migrate).
+          supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
         # `db push` est forward-only : seules les migrations non appliquées sont jouées.

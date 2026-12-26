@@ -22,7 +22,7 @@
     "icons": "pwa-icons --source public/favicon.svg --out public --sizes 180,192,512 --no-apple",
     "icons:maskable": "node scripts/generate-maskable.mjs",
     "supabase:link": "supabase link",
-    "supabase:push": "supabase db push",
+    "supabase:push": "supabase db push --remote",
     "supabase:types": "supabase gen types typescript --linked > src/backend/database.types.ts",
     "build:edge-core": "node scripts/build-edge-core.mjs && prettier --write \"supabase/functions/_shared/core/**/*.ts\"",
     "seed:agences": "node scripts/seed-agences.mjs",
