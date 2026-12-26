@@ -23,7 +23,7 @@ inoffensive car **toute la sécurité est appliquée ici**, jamais par le client
 - **Manuel** :
   ```bash
   supabase link --project-ref <ref>
-  supabase db push
+  supabase db push --remote
   ```
 - **CI** : le workflow `.github/workflows/supabase-migrations.yml` exécute
   `supabase db push` à chaque fusion sur `main` touchant `supabase/migrations/**`.
