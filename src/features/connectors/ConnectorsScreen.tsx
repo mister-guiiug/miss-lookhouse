@@ -274,11 +274,12 @@ export function ConnectorsScreen() {
               id="c-secret"
               value={form.secretRef}
               onChange={e => setForm({ ...form, secretRef: e.target.value })}
-              placeholder="MON_API_TOKEN"
+              placeholder="CONNECTOR_AGENCE"
             />
             <span className="muted" style={{ fontSize: '0.76rem' }}>
               La valeur du jeton vit dans les secrets Supabase (jamais en base)
-              ; ici, seulement son nom.
+              ; ici, seulement son nom, qui commence par CONNECTOR_. L’hôte
+              autorisé se déclare à côté, dans CONNECTOR_…_HOST.
             </span>
           </div>
           <div className="row" style={{ gap: '0.5rem' }}>

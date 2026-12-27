@@ -210,7 +210,7 @@ hébergé se règle au tableau de bord.
 le MÊME plan (`planIngestion`) que le front. `notify` y prend la partie pure de
 son canal e-mail (`src/notify/`), `embed` le nom du modèle et la validation des
 vecteurs (`src/domain/embedding.ts`). Régénérer avant tout déploiement si
-`src/domain`, `src/notify` ou `src/ingestion/{pipeline,schema,fieldMap,sites}`
+`src/domain`, `src/notify` ou `src/ingestion/{pipeline,schema,fieldMap,connectorSecret,sites}`
 a changé — la CI (`edge-core-sync`) refuse une copie en retard.
 
 **Aucun workflow ne déploie les Edge Functions** : c'est un geste manuel, après
@@ -225,8 +225,14 @@ supabase functions deploy notify     --no-verify-jwt
 supabase functions deploy dvf        --no-verify-jwt
 # Appelées par l'utilisateur (JWT requis) → verify_jwt PAR DÉFAUT (ne pas désactiver) :
 supabase functions deploy connector-test
+supabase functions deploy connectors-admin
+supabase functions deploy ingest-now
 supabase functions deploy notify-test
 ```
+
+> `verify_jwt` ne suffit pas à identifier quelqu'un : la clé publique du site est
+> elle aussi un JWT valide. Ces fonctions appellent donc `requireUser`
+> (`_shared/admin.ts`) et répondent 401 sans compte connecté.
 
 > `notify-test` crée une notification de test pour l'appelant (résolu via son JWT)
 > puis appelle `notify` avec `INGEST_TOKEN` pour la dispatcher immédiatement
@@ -331,7 +337,17 @@ sont pas collectés. Forme de `config` (jsonb) d'un connecteur d'API JSON :
 | `authHeader` / `authScheme` | pour le secret (déf. `Authorization` / `Bearer`)           |
 
 Un éventuel jeton d'API est un **secret d'Edge Function** référencé par
-`source_connectors.secret_ref` (jamais sa valeur en base).
+`source_connectors.secret_ref` (jamais sa valeur en base). Le connecteur est
+écrit par un compte, le secret appartient à l'exploitant : celui-ci déclare donc
+lequel est utilisable, et vers quel hôte.
+
+```bash
+supabase secrets set CONNECTOR_AGENCE="<jeton>" CONNECTOR_AGENCE_HOST="api.agence.fr"
+```
+
+Un nom qui ne commence pas par `CONNECTOR_`, un `…_HOST` absent ou différent de
+l'hôte de l'URL : le connecteur est ignoré, avec un avertissement au journal de
+collecte. Avec un secret, les redirections ne sont pas suivies.
 
 ## 6. Planification horaire (pg_cron → pg_net → ingest-run)
 

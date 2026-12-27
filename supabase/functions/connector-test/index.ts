@@ -5,8 +5,10 @@
 // ║ valider URL + listPath + mappage avant de programmer la collecte.       ║
 // ║ Réutilise la garde anti-SSRF + le cœur de normalisation (B1).          ║
 // ╚══════════════════════════════════════════════════════════════════════╝
+import { requireUser } from '../_shared/admin.ts';
 import { cors, json } from '../_shared/cors.ts';
 import { assertPublicHttpsUrl, fetchWithTimeout } from '../_shared/net.ts';
+import { connectorAuthHeaders } from '../_shared/core/ingestion/connectorSecret.ts';
 import { parseListings } from '../_shared/core/ingestion/schema.ts';
 import {
   applyFieldMap,
@@ -17,6 +19,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'POST attendu' }, 405);
 
+  if (!(await requireUser(req))) return json({ error: 'Non autorisé.' }, 401);
+
   let cfg: Record<string, unknown>;
   try {
     cfg = (await req.json()) as Record<string, unknown>;
@@ -24,9 +28,13 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Corps JSON invalide.' });
   }
 
-  const url = typeof cfg.url === 'string' ? cfg.url : '';
+  let url: URL;
+  let auth: Record<string, string>;
   try {
-    await assertPublicHttpsUrl(url);
+    url = await assertPublicHttpsUrl(
+      typeof cfg.url === 'string' ? cfg.url : ''
+    );
+    auth = connectorAuthHeaders(url, cfg, name => Deno.env.get(name));
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'URL invalide.' });
   }
@@ -34,21 +42,19 @@ Deno.serve(async (req: Request) => {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     ...((cfg.headers as Record<string, string>) ?? {}),
+    ...auth,
   };
-  if (typeof cfg.secretRef === 'string' && cfg.secretRef) {
-    const secret = Deno.env.get(cfg.secretRef);
-    if (secret) {
-      const h = (cfg.authHeader as string) ?? 'Authorization';
-      const scheme = (cfg.authScheme as string) ?? 'Bearer';
-      headers[h] = scheme ? `${scheme} ${secret}` : secret;
-    }
-  }
 
   let res: Response;
   try {
     res = await fetchWithTimeout(
       url,
-      { method: (cfg.method as string) ?? 'GET', headers },
+      {
+        method: (cfg.method as string) ?? 'GET',
+        headers,
+        // Une redirection emporterait le secret hors de l'hôte déclaré.
+        redirect: cfg.secretRef ? 'error' : 'follow',
+      },
       10000
     );
   } catch (e) {

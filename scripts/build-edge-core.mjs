@@ -5,8 +5,9 @@
 // ║ alors que le front est en imports SANS extension (résolution bundler)  ║
 // ║ + `composite: true` (incompatible avec allowImportingTsExtensions).    ║
 // ║ Plutôt que de toucher au front, on GÉNÈRE une copie Deno-compatible du  ║
-// ║ cœur (src/domain + src/ingestion/{pipeline,schema,fieldMap} + la partie ║
-// ║ pure de `notify`, src/notify) dans supabase/functions/_shared/core :    ║
+// ║ cœur (src/domain + src/ingestion/{pipeline,schema,fieldMap,             ║
+// ║ connectorSecret,sites} + la partie pure de `notify`, src/notify)        ║
+// ║ dans supabase/functions/_shared/core :                                  ║
 // ║   • extensions `.ts` ajoutées aux imports/exports relatifs ;            ║
 // ║   • `zod` → `npm:zod@…` (Deno) ;                                        ║
 // ║   • en-tête « généré » (NE PAS éditer la copie, éditer la SOURCE).      ║
@@ -38,6 +39,7 @@ const ingestionFiles = [
   'ingestion/pipeline.ts',
   'ingestion/schema.ts',
   'ingestion/fieldMap.ts',
+  'ingestion/connectorSecret.ts',
 ];
 // Connecteurs de site (collecte multi-étapes) : tout le dossier sauf les tests.
 const siteFiles = readdirSync(join(ROOT, 'src/ingestion/sites'))
