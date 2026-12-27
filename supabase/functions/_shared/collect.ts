@@ -9,6 +9,7 @@
 // ╚══════════════════════════════════════════════════════════════════════╝
 import { adminClient } from './admin.ts';
 import { assertPublicHttpsUrl, fetchWithTimeout } from './net.ts';
+import { connectorAuthHeaders } from './core/ingestion/connectorSecret.ts';
 import { parseListings } from './core/ingestion/schema.ts';
 import {
   planIngestion,
@@ -231,25 +232,28 @@ async function fetchConnector(connector: {
     return { listings, errors: [...errors, ...warnings] };
   }
 
-  const url = typeof cfg.url === 'string' ? cfg.url : '';
-  await assertPublicHttpsUrl(url);
+  const url = await assertPublicHttpsUrl(
+    typeof cfg.url === 'string' ? cfg.url : ''
+  );
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
     ...((cfg.headers as Record<string, string>) ?? {}),
+    ...connectorAuthHeaders(
+      url,
+      { ...cfg, secretRef: connector.secret_ref },
+      name => Deno.env.get(name)
+    ),
   };
-  if (connector.secret_ref) {
-    const secret = Deno.env.get(connector.secret_ref);
-    if (secret) {
-      const h = (cfg.authHeader as string) ?? 'Authorization';
-      const scheme = (cfg.authScheme as string) ?? 'Bearer';
-      headers[h] = scheme ? `${scheme} ${secret}` : secret;
-    }
-  }
 
   const res = await fetchWithTimeout(
     url,
-    { method: (cfg.method as string) ?? 'GET', headers },
+    {
+      method: (cfg.method as string) ?? 'GET',
+      headers,
+      // Une redirection emporterait le secret hors de l'hôte déclaré.
+      redirect: connector.secret_ref ? 'error' : 'follow',
+    },
     10000
   );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

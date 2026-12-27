@@ -4,6 +4,7 @@
 import {
   createClient,
   type SupabaseClient,
+  type User,
 } from 'https://esm.sh/@supabase/supabase-js@2';
 import { timingSafeEqual } from './net.ts';
 
@@ -13,6 +14,21 @@ export function adminClient(): SupabaseClient {
   if (!url || !key)
     throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY manquants.');
   return createClient(url, key, { auth: { persistSession: false } });
+}
+
+/**
+ * Le compte qui appelle, ou `null`. À demander par TOUTE fonction appelée depuis
+ * l'application : `verify_jwt` valide aussi la clé publique du site, qui est un
+ * JWT signé mais ne désigne personne.
+ */
+export async function requireUser(req: Request): Promise<User | null> {
+  const token = (req.headers.get('Authorization') ?? '').replace(
+    /^Bearer\s+/i,
+    ''
+  );
+  if (!token) return null;
+  const { data, error } = await adminClient().auth.getUser(token);
+  return error ? null : data.user;
 }
 
 /**

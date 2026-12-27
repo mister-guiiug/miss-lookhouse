@@ -7,7 +7,7 @@
 // ║ les connecteurs rattachés à une recherche publique.                       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 import { cors, json } from '../_shared/cors.ts';
-import { adminClient } from '../_shared/admin.ts';
+import { adminClient, requireUser } from '../_shared/admin.ts';
 
 type Supa = ReturnType<typeof adminClient>;
 
@@ -37,6 +37,7 @@ async function sharedConnectorIds(supabase: Supa): Promise<Set<string>> {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (!(await requireUser(req))) return json({ error: 'Non autorisé.' }, 401);
   const supabase = adminClient();
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const action = body.action;

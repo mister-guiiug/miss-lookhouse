@@ -9,7 +9,7 @@
 // ║ Logique de collecte partagée avec le cron (_shared/collect).            ║
 // ╚══════════════════════════════════════════════════════════════════════╝
 import { cors, json } from '../_shared/cors.ts';
-import { adminClient } from '../_shared/admin.ts';
+import { adminClient, requireUser } from '../_shared/admin.ts';
 import { runSearch, type CollectSearch } from '../_shared/collect.ts';
 
 const MIN_GAP_MIN = 10;
@@ -20,8 +20,9 @@ interface PublicSearch extends CollectSearch {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  // verify_jwt ON → Supabase a déjà validé le JWT de l'utilisateur. On écrit
-  // sous le compte propriétaire de chaque recherche publique (service_role).
+  if (!(await requireUser(req))) return json({ error: 'Non autorisé.' }, 401);
+  // On écrit sous le compte propriétaire de chaque recherche publique
+  // (service_role).
   const supabase = adminClient();
   const { data: pub, error } = await supabase
     .from('saved_searches')
