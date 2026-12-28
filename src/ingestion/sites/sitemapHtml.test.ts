@@ -91,4 +91,35 @@ describe('collectSitemapHtml', () => {
     expect(listings[0]!.price).toBe(318000);
     expect(listings[0]!.rooms).toBe(8);
   });
+
+  it('écarte un bien vendu resté au plan de site, sans lui inventer de prix', async () => {
+    const PAGES: Record<string, string> = {
+      'https://ex.fr/vente/639-issoire/maison/1-a-vendre':
+        '<title>Vente maison Issoire 4 pièces 90m² 150000€</title><script>{"price":"150000","availability":"https://schema.org/InStock"}</script>',
+      // « 120 000 € » n'est pas le prix de ce bien : il est vendu, sans prix.
+      'https://ex.fr/vente/639-issoire/maison/2-vendue':
+        '<title>Vente maison Issoire 3 pièces 57m² €</title><script>{"price":"","availability":"https://schema.org/SoldOut"}</script><p>Budget moyen 120 000 €</p>',
+    };
+    const fetcher: SiteFetch = {
+      async text(url: string) {
+        if (url.endsWith('sitemap.xml'))
+          return Object.keys(PAGES)
+            .map(u => `<url><loc>${u}</loc></url>`)
+            .join('');
+        return PAGES[url] ?? '';
+      },
+      async json<T>() {
+        return [] as unknown as T;
+      },
+    };
+    const { raws, warnings } = await collectSitemapHtml(
+      {
+        sitemapUrl: 'https://ex.fr/sitemap.xml',
+        detailUrlPattern: '/vente/[^/]+/[^/]+/[^/]+',
+      },
+      { fetcher }
+    );
+    expect(warnings).toEqual([]);
+    expect(raws.map(r => r.price)).toEqual([150000]);
+  });
 });

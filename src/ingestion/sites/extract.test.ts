@@ -6,6 +6,7 @@ import {
   extractSurfaceM2,
   inDepartments,
   isForSaleStatus,
+  isSold,
   splitLocation,
 } from './extract';
 
@@ -77,5 +78,30 @@ describe('extracteurs de site', () => {
     expect(inDepartments('75001', ['63', '03'])).toBe(false);
     // pas de CP détecté → ne filtre pas (le post-filtre par CP tranche)
     expect(inDepartments('/annonce/sans-cp/r2052305', ['63'])).toBe(true);
+  });
+});
+
+describe('isSold', () => {
+  const offre = (etat: string) =>
+    `<script type="application/ld+json">{"@type":"Offer","price":"","availability":"${etat}"}</script>`;
+
+  it('reconnaît une vente conclue, adresse schema.org entière, échappée ou nue', () => {
+    expect(isSold(offre('https://schema.org/SoldOut'))).toBe(true);
+    expect(isSold(offre('https:\\/\\/schema.org\\/SoldOut'))).toBe(true);
+    expect(isSold(offre('SoldOut'))).toBe(true);
+  });
+
+  it('garde un bien disponible, et une page sans donnée structurée', () => {
+    expect(isSold(offre('https://schema.org/InStock'))).toBe(false);
+    expect(isSold('<p>Vendu avec sa cuisine équipée</p>')).toBe(false);
+  });
+
+  it('ne conclut pas si la page porte aussi une offre disponible', () => {
+    expect(
+      isSold(
+        offre('https://schema.org/InStock') +
+          offre('https://schema.org/SoldOut')
+      )
+    ).toBe(false);
   });
 });

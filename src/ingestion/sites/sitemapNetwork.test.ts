@@ -78,4 +78,35 @@ describe('collectSitemapNetwork', () => {
     expect(m.city).toBe('Margency');
     expect(m.postalCode).toBe('95580');
   });
+
+  it('écarte un bien vendu resté au plan de site, sans lui inventer de prix', async () => {
+    const PAGES: Record<string, string> = {
+      'https://ex.fr/annonces/achat/maison/issoire-63500/1':
+        '<meta property="og:title" content="Vente maison Issoire 4 pièces 90m² 150000€"><script>{"price":"150000","availability":"https://schema.org/InStock"}</script>',
+      // « 120 000 € » n'est pas le prix de ce bien : il est vendu, sans prix.
+      'https://ex.fr/annonces/achat/maison/issoire-63500/2':
+        '<meta property="og:title" content="Vente maison Issoire 3 pièces 57m² €"><script>{"price":"","availability":"https://schema.org/SoldOut"}</script><p>Budget moyen 120 000 €</p>',
+    };
+    const fetcher: SiteFetch = {
+      async text(url: string) {
+        if (url.endsWith('sitemap.xml'))
+          return Object.keys(PAGES)
+            .map(u => `<url><loc>${u}</loc></url>`)
+            .join('');
+        return PAGES[url] ?? '';
+      },
+      async json<T>() {
+        return [] as unknown as T;
+      },
+    };
+    const { raws, warnings } = await collectSitemapNetwork(
+      {
+        sitemapUrl: 'https://ex.fr/sitemap.xml',
+        detailUrlPattern: '/annonces/achat/[^/]+/[^/]+/[0-9]+',
+      },
+      { fetcher }
+    );
+    expect(warnings).toEqual([]);
+    expect(raws.map(r => r.price)).toEqual([150000]);
+  });
 });

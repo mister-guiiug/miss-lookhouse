@@ -15,6 +15,7 @@ import {
   extractRooms,
   extractSurfaceM2,
   extractTitleTag,
+  isSold,
   listingKeyFromUrl,
 } from './extract';
 import { resolveDetailUrls } from './sitemap';
@@ -71,6 +72,7 @@ export async function collectSitemapHtml(
   for (const url of urls.slice(0, cap)) {
     try {
       const html = await ctx.fetcher.text(url);
+      if (isSold(html)) continue; // vente conclue, restée au plan de site
       if (cfg.saleOnly && isRental(html)) continue; // exclut les locations
       const title = extractTitleTag(html);
       const fromText = cityPostalFromText(title);
