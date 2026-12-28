@@ -57,7 +57,9 @@ dues, lisible par `anon` et sous BYPASSRLS, passe en `security_invoker` et
 n'est plus lisible que par `service_role`) → `0020_audit_partage_fermes_a_anon`
 (`lh_audit` et `lh_share_search` ne sont plus exécutables par `anon`, et la
 garde du partage refuse un appelant sans session) → `0021_ingestion_timeout` (la
-base attend la collecte 60 s, au lieu des 5 s par défaut de `pg_net`).
+base attend la collecte 60 s, au lieu des 5 s par défaut de `pg_net`) →
+`0022_versions_sans_doublon` (une version d'annonce identique à la dernière
+enregistrée n'est plus insérée).
 
 > `0011_keep_alive` et `0014_keep_alive_privileges` sont **appliquées** : le
 > dépôt a reçu ses secrets le 14/09/2026, et le ping anti-pause vise de nouveau
@@ -325,7 +327,9 @@ Statut par canal dans `notifications.delivery.channels.email` : `sent`,
 
 Pour chaque recherche due, les annonces sont normalisées via le cœur partagé,
 puis le plan est appliqué (insert/maj + versions + historique de prix par
-trigger + similarité + notifications). leboncoin, SeLoger, Bien'ici et PAP ne
+trigger + similarité + notifications). La collecte propose une version par
+annonce à chaque passage ; depuis `0022`, la base n'en garde que les
+changements. leboncoin, SeLoger, Bien'ici et PAP ne
 sont pas collectés. Forme de `config` (jsonb) d'un connecteur d'API JSON :
 
 | Clé                         | Rôle                                                       |
