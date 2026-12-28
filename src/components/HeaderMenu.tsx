@@ -1,34 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, MoreVertical, RefreshCw, Settings } from 'lucide-react';
-
-/**
- * Met à jour le service worker (si présent) puis recharge la page. En dev (pas
- * de SW), se contente de recharger.
- *
- * `getRegistration()` AU SINGULIER, et c'est le point. Les seize apps de la
- * famille sont publiées sous `https://mister-guiiug.github.io/<app>/` — une
- * seule origine. `getRegistrations()` (au pluriel) rend donc les workers des
- * quinze autres apps, et cette fonction leur demandait à toutes de se mettre à
- * jour : du travail réseau qu'aucune n'a demandé, déclenché par un bouton
- * d'ici. `getRegistration()` sans argument rend la registration qui contrôle
- * CETTE page, et elle seule.
- *
- * Le tort restait mesuré — ce code ne désinscrit rien et n'efface aucun cache,
- * contrairement à ce que faisaient le socle et mister-doc. Mais c'est la même
- * confusion : l'origine n'est pas l'application.
- */
-async function reloadAndUpdate(): Promise<void> {
-  try {
-    if ('serviceWorker' in navigator) {
-      const registration = await navigator.serviceWorker.getRegistration();
-      await registration?.update();
-    }
-  } catch {
-    /* ignore : on recharge quand même */
-  }
-  window.location.reload();
-}
+import { mettreAJour } from '../pwa/mettreAJour';
 
 /** Menu d'en-tête : accès aux paramètres, version, recharger / mettre à jour. */
 export function HeaderMenu() {
@@ -92,7 +65,7 @@ export function HeaderMenu() {
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              void reloadAndUpdate();
+              void mettreAJour();
             }}
           >
             <RefreshCw size={16} aria-hidden /> Recharger / Mettre à jour

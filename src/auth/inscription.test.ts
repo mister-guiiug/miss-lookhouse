@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   MESSAGE_INSCRIPTION_SUR_INVITATION,
+  MESSAGE_VERSION_PERIMEE,
   REFUS_INVITATION_SERVEUR,
+  estClePerimee,
   estRefusSurInvitation,
   messageErreurConnexion,
 } from './inscription';
@@ -29,6 +31,18 @@ describe('estRefusSurInvitation', () => {
       expect(estRefusSurInvitation({ message })).toBe(false);
     expect(estRefusSurInvitation(null)).toBe(false);
     expect(estRefusSurInvitation({ message: null })).toBe(false);
+  });
+});
+
+describe('estClePerimee', () => {
+  it('reconnaît les refus de la clé de l’application', () => {
+    for (const message of ['Legacy API keys are disabled', 'Invalid API key'])
+      expect(messageErreurConnexion({ message })).toBe(MESSAGE_VERSION_PERIMEE);
+  });
+
+  it('ne confond pas avec un mauvais mot de passe', () => {
+    expect(estClePerimee({ message: 'Invalid login credentials' })).toBe(false);
+    expect(estClePerimee(null)).toBe(false);
   });
 });
 
