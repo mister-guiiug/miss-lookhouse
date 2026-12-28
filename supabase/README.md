@@ -59,7 +59,8 @@ n'est plus lisible que par `service_role`) → `0020_audit_partage_fermes_a_anon
 garde du partage refuse un appelant sans session) → `0021_ingestion_timeout` (la
 base attend la collecte 60 s, au lieu des 5 s par défaut de `pg_net`) →
 `0022_versions_sans_doublon` (une version d'annonce identique à la dernière
-enregistrée n'est plus insérée).
+enregistrée n'est plus insérée) → `0023_date_dernier_changement` (revoir une
+annonce inchangée n'avance plus `last_changed_at`).
 
 > `0011_keep_alive` et `0014_keep_alive_privileges` sont **appliquées** : le
 > dépôt a reçu ses secrets le 14/09/2026, et le ping anti-pause vise de nouveau
