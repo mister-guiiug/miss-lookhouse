@@ -56,7 +56,8 @@ pas branché**, cf. §4) → `0019_due_searches_privileges` (la vue des recherch
 dues, lisible par `anon` et sous BYPASSRLS, passe en `security_invoker` et
 n'est plus lisible que par `service_role`) → `0020_audit_partage_fermes_a_anon`
 (`lh_audit` et `lh_share_search` ne sont plus exécutables par `anon`, et la
-garde du partage refuse un appelant sans session).
+garde du partage refuse un appelant sans session) → `0021_ingestion_timeout` (la
+base attend la collecte 60 s, au lieu des 5 s par défaut de `pg_net`).
 
 > `0011_keep_alive` et `0014_keep_alive_privileges` sont **appliquées** : le
 > dépôt a reçu ses secrets le 14/09/2026, et le ping anti-pause vise de nouveau
@@ -354,7 +355,9 @@ collecte. Avec un secret, les redirections ne sont pas suivies.
 Stocker l'URL de la fonction et le jeton dans le **Vault**, puis la migration
 `0004` programme l'appel horaire (`lh_trigger_ingestion`). Si les secrets sont
 absents, la fonction de déclenchement est un **no-op** inoffensif. Depuis
-`0015`, seuls le cron (`postgres`) et `service_role` peuvent l'exécuter.
+`0015`, seuls le cron (`postgres`) et `service_role` peuvent l'exécuter. Depuis
+`0021`, la base attend sa réponse 60 s : au-delà, `net._http_response` porte un
+délai dépassé, et c'est `ingestion_runs` qui dit si la collecte a abouti.
 
 ```sql
 -- À exécuter une fois (Dashboard → SQL), avec vos valeurs :
