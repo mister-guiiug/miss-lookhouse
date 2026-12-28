@@ -36,6 +36,27 @@ export function extractPriceEur(html: string): number | null {
   return all.length ? (all[0] as number) : null;
 }
 
+/**
+ * Bien déjà VENDU, d'après les données structurées de la page (`availability`
+ * de schema.org). Des agences gardent leurs ventes conclues au plan de site,
+ * sans prix : lues telles quelles, elles passeraient pour des annonces, et un
+ * montant pris ailleurs dans la page deviendrait leur prix.
+ *
+ * Prudent : si la page annonce aussi une offre disponible (biens similaires),
+ * on ne conclut pas. Sans donnée structurée, le bien est réputé en vente.
+ */
+export function isSold(html: string): boolean {
+  const states = [
+    ...html.matchAll(
+      /"availability"\s*:\s*"(?:https?:\\?\/\\?\/schema\.org\\?\/)?(\w+)"/gi
+    ),
+  ].map(m => (m[1] ?? '').toLowerCase());
+  return (
+    states.length > 0 &&
+    states.every(s => ['soldout', 'outofstock', 'discontinued'].includes(s))
+  );
+}
+
 /** Surface m² : d'abord après « surface », sinon la 1ʳᵉ valeur m² plausible. */
 export function extractSurfaceM2(html: string): number | null {
   const text = stripTags(html);

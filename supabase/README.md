@@ -325,6 +325,8 @@ Statut par canal dans `notifications.delivery.channels.email` : `sent`,
   `src/ingestion/sites`), qui lisent les plans de site et les pages d'annonces
   publiques de 14 sites d'agences et de réseaux, amorcés par
   `npm run seed:agences`. **Ils ne lisent pas le `robots.txt` des sites.**
+  `sitemap_html` et `sitemap_network` écartent les biens que la page déclare
+  vendus (`availability` de schema.org).
 
 Pour chaque recherche due, les annonces sont normalisées via le cœur partagé,
 puis le plan est appliqué (insert/maj + versions + historique de prix par

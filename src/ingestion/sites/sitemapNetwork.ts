@@ -17,6 +17,7 @@ import {
   extractRooms,
   extractSurfaceM2,
   listingKeyFromUrl,
+  isSold,
 } from './extract';
 import { resolveDetailUrls } from './sitemap';
 import type { SiteCollectContext, SiteCollectResult } from './types';
@@ -78,6 +79,7 @@ export async function collectSitemapNetwork(
   for (const url of [...seen].slice(0, cap)) {
     try {
       const html = await ctx.fetcher.text(url);
+      if (isSold(html)) continue; // vente conclue, restée au plan de site
       const ogTitle = extractMeta(html, 'og:title');
       const src = ogTitle ?? '';
       const price =
