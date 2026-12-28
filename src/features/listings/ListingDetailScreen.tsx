@@ -12,6 +12,7 @@ import { formatDate, formatPrice, nowMs, pricePerM2 } from '../../lib/format';
 import {
   BucketBadge,
   ScoreBadge,
+  SourceStatusBadge,
   Sparkline,
   STATUS_META,
 } from '../../components/ui';
@@ -80,11 +81,7 @@ export function ListingDetailScreen() {
       <div className="card">
         <div className="row spread">
           <span className="badge badge-muted">{listing.sourceId}</span>
-          <span
-            className={`badge ${listing.sourceStatus === 'active' ? 'badge-ok' : 'badge-muted'}`}
-          >
-            {listing.sourceStatus}
-          </span>
+          <SourceStatusBadge status={listing.sourceStatus} />
         </div>
         <h2
           className="h-title"

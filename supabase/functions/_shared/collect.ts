@@ -13,6 +13,7 @@ import { connectorAuthHeaders } from './core/ingestion/connectorSecret.ts';
 import { parseListings } from './core/ingestion/schema.ts';
 import {
   planIngestion,
+  planSold,
   type ExistingListing,
   type IngestionPlan,
   type PlannedUpsert,
@@ -112,11 +113,13 @@ export async function runSearch(
   }
 
   const incoming: CanonicalListing[] = [];
+  const soldKeys: string[] = [];
   let warnings = 0;
   for (const connector of connectors) {
     try {
-      const { listings, errors } = await fetchConnector(connector);
+      const { listings, errors, sold } = await fetchConnector(connector);
       incoming.push(...listings);
+      soldKeys.push(...sold.map(id => `${connector.source_id}:${id}`));
       for (const err of errors) {
         warnings++;
         await log('warn', 'normalize', err);
@@ -136,15 +139,35 @@ export async function runSearch(
     }
   }
 
+  // Les biens vendus D'ABORD : le passage peut ne rien rapporter d'autre.
+  const known = await loadExisting(supabase, search.user_id, [
+    ...incoming.map(l => l.sourceId),
+    ...(soldKeys.length > 0 ? connectors.map(c => c.source_id as string) : []),
+  ]);
+  const toRemove = planSold(soldKeys, known, incoming);
+  const removed = await markRemoved(supabase, search.user_id, toRemove);
+  if (removed > 0)
+    await log(
+      'info',
+      'collect',
+      `${removed} annonce(s) déjà suivie(s) marquée(s) vendue(s).`
+    );
+
   if (incoming.length === 0) {
     await finish(warnings > 0 ? 'partial' : 'success', {
       fetched: 0,
+      removed,
       warnings,
     });
     return { search: search.name, status: 'no-data', warnings };
   }
 
-  const existing = await loadExisting(supabase, search.user_id, incoming);
+  // Marquées à l'instant : le plan doit les voir disparues, pour reconnaître
+  // le même bien remis en vente sous une autre référence.
+  const gone = new Set(toRemove.map(e => e.id));
+  const existing = known.map(e =>
+    gone.has(e.id) ? { ...e, sourceStatus: 'removed', disappeared: true } : e
+  );
   const plan = planIngestion(incoming, existing, {
     criteria: toCriteria(full),
   });
@@ -154,6 +177,7 @@ export async function runSearch(
     fetched: incoming.length,
     new: applied.added,
     updated: applied.updated,
+    removed,
     similarities: applied.similarities,
     notifications: applied.notifications,
     warnings,
@@ -207,7 +231,12 @@ async function fetchConnector(connector: {
   source_id: string;
   config: Record<string, unknown> | null;
   secret_ref: string | null;
-}): Promise<{ listings: CanonicalListing[]; errors: string[] }> {
+}): Promise<{
+  listings: CanonicalListing[];
+  errors: string[];
+  /** Identifiants externes que la source déclare vendus. */
+  sold: string[];
+}> {
   const cfg = (connector.config ?? {}) as Record<string, unknown>;
   const kind = typeof cfg.kind === 'string' ? cfg.kind : 'json_api';
 
@@ -215,7 +244,7 @@ async function fetchConnector(connector: {
     const departments = Array.isArray(cfg.departments)
       ? (cfg.departments as unknown[]).map(String)
       : undefined;
-    const { raws, warnings } = await collectSite(kind, cfg, {
+    const { raws, warnings, sold } = await collectSite(kind, cfg, {
       fetcher: siteFetch(),
       limit: cfg.maxListings != null ? Number(cfg.maxListings) : 200,
       departments,
@@ -229,7 +258,7 @@ async function fetchConnector(connector: {
     const { listings, errors } = parseListings(
       scoped.map(r => ({ ...r, sourceId: connector.source_id }))
     );
-    return { listings, errors: [...errors, ...warnings] };
+    return { listings, errors: [...errors, ...warnings], sold: sold ?? [] };
   }
 
   const url = await assertPublicHttpsUrl(
@@ -265,16 +294,16 @@ async function fetchConnector(connector: {
     ...applyFieldMap(it, map),
     sourceId: connector.source_id,
   }));
-  return parseListings(raws);
+  return { ...parseListings(raws), sold: [] };
 }
 
 /** Charge l'existant en base pour les sources entrantes → forme `ExistingListing`. */
 async function loadExisting(
   supabase: Supa,
   userId: string,
-  incoming: CanonicalListing[]
+  sourceIds: string[]
 ): Promise<ExistingListing[]> {
-  const sources = [...new Set(incoming.map(l => l.sourceId))];
+  const sources = [...new Set(sourceIds)];
   if (sources.length === 0) return [];
   const { data } = await supabase
     .from('listings')
@@ -303,6 +332,56 @@ async function loadExisting(
     isPro: (r.is_pro as boolean) ?? null,
     contactName: (r.contact_name as string) ?? null,
   }));
+}
+
+/**
+ * Marque vendues des annonces déjà en base, et garde ce fait dans leur
+ * historique. Rien n'est supprimé : notes, statut et prix restent. Si le bien
+ * revient en vente, `listingRow` le remet `active`. Rend le nombre marqué.
+ */
+async function markRemoved(
+  supabase: Supa,
+  userId: string,
+  listings: ExistingListing[]
+): Promise<number> {
+  const at = nowIso();
+  const LOT = 100; // les identifiants voyagent dans l'adresse de la requête
+  for (let i = 0; i < listings.length; i += LOT) {
+    const lot = listings.slice(i, i + LOT);
+    const { error } = await supabase
+      .from('listings')
+      .update({
+        source_status: 'removed',
+        disappeared_at: at,
+        last_changed_at: at,
+      })
+      .eq('user_id', userId)
+      .in(
+        'id',
+        lot.map(l => l.id)
+      );
+    if (error) throw new Error(`mark removed: ${error.message}`);
+    const { error: versionError } = await supabase
+      .from('listing_versions')
+      .insert(
+        lot.map(l => ({
+          user_id: userId,
+          listing_id: l.id,
+          captured_at: at,
+          price: l.price ?? null,
+          surface_m2: l.surfaceM2 ?? null,
+          rooms: l.rooms ?? null,
+          bedrooms: l.bedrooms ?? null,
+          title: l.title ?? null,
+          description: l.description ?? null,
+          source_status: 'removed',
+          content_hash: l.fingerprint ?? null,
+        }))
+      );
+    if (versionError)
+      throw new Error(`insert versions: ${versionError.message}`);
+  }
+  return listings.length;
 }
 
 /** saved_searches (colonnes BD) → SearchCriteria (cœur). */
@@ -424,6 +503,7 @@ function listingRow(
     fingerprint: up.fingerprint,
     relevance_score: Math.round(up.relevance),
     source_status: 'active',
+    disappeared_at: null, // de retour en vente, si elle avait été marquée
     currency: c.currency ?? 'EUR',
     last_seen_at: nowIso(),
     last_changed_at: nowIso(),

@@ -69,10 +69,16 @@ export async function collectSitemapHtml(
   }
 
   const raws: Array<Record<string, unknown>> = [];
+  const sold: string[] = [];
   for (const url of urls.slice(0, cap)) {
     try {
       const html = await ctx.fetcher.text(url);
-      if (isSold(html)) continue; // vente conclue, restée au plan de site
+      if (isSold(html)) {
+        // Vente conclue, restée au plan de site.
+        const key = listingKeyFromUrl(url);
+        if (key) sold.push(key);
+        continue;
+      }
       if (cfg.saleOnly && isRental(html)) continue; // exclut les locations
       const title = extractTitleTag(html);
       const fromText = cityPostalFromText(title);
@@ -94,7 +100,7 @@ export async function collectSitemapHtml(
     }
   }
 
-  return { raws, warnings };
+  return { raws, warnings, sold };
 }
 
 /**

@@ -100,10 +100,14 @@ export async function collectWordPressRest(
 
   // 3) Mappage + filtre vente + enrichissement prix/surface.
   const raws: Array<Record<string, unknown>> = [];
+  const sold: string[] = [];
   for (const item of slice) {
     const title = item.title?.rendered ?? null;
     const statusName = firstTermName(item, tax.status, termMaps);
-    if (statusName && !isForSaleStatus(statusName)) continue; // exclut « Vendu »
+    if (statusName && !isForSaleStatus(statusName)) {
+      if (/vendu/i.test(statusName)) sold.push(String(item.id));
+      continue; // exclut « Vendu »
+    }
 
     const typeName = firstTermName(item, tax.propertyType, termMaps);
     const locName = firstTermName(item, tax.location, termMaps);
@@ -138,7 +142,7 @@ export async function collectWordPressRest(
     raws.push(raw);
   }
 
-  return { raws, warnings };
+  return { raws, warnings, sold };
 }
 
 function firstTermName(

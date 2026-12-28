@@ -4,7 +4,11 @@ import { Bell, CopyCheck, List, Search, Upload } from 'lucide-react';
 import { MapLink } from '../map/MapLink';
 import { useAppStore, visibleSearches } from '../../store/useAppStore';
 import { formatPrice, timeAgo } from '../../lib/format';
-import { ScoreBadge, SourceBadge } from '../../components/ui';
+import {
+  ScoreBadge,
+  SourceBadge,
+  SourceStatusBadge,
+} from '../../components/ui';
 import { Footer } from '../../components/Footer';
 
 export function DashboardScreen() {
@@ -87,6 +91,9 @@ export function DashboardScreen() {
             </div>
             <div className="row" style={{ marginTop: '0.4rem' }}>
               <SourceBadge sourceId={l.sourceId} />
+              {l.sourceStatus === 'removed' && (
+                <SourceStatusBadge status={l.sourceStatus} />
+              )}
               <ScoreBadge score={l.relevanceScore} label="Pertinence" />
               <span
                 className="muted"
