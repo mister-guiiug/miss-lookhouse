@@ -243,7 +243,7 @@ Secrets (jamais dans le code, jamais dans le dépôt) :
 
 ```bash
 supabase secrets set INGEST_TOKEN="<jeton aléatoire long>"
-# SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY sont injectés automatiquement.
+# SUPABASE_URL / SUPABASE_SECRET_KEYS sont injectés automatiquement.
 ```
 
 ### `embed` — les embeddings des annonces (`0016`)
@@ -438,7 +438,7 @@ Vite lit les variables **au build**. Copier `.env.production.example` →
 ```
 VITE_BACKEND=supabase
 VITE_SUPABASE_URL=https://<ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<clé anon publique>
+VITE_SUPABASE_ANON_KEY=<clé publiable, sb_publishable_…>
 VITE_VAPID_PUBLIC_KEY=<clé publique VAPID>
 ```
 

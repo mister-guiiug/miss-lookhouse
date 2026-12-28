@@ -6,9 +6,8 @@
 // ║ chaîne de bout en bout et rendre visible le statut de livraison.         ║
 // ║ N'envoie qu'à soi.                                                       ║
 // ╚══════════════════════════════════════════════════════════════════════╝
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { cors, json } from '../_shared/cors.ts';
-import { adminClient } from '../_shared/admin.ts';
+import { adminClient, requireUser } from '../_shared/admin.ts';
 import { fetchWithTimeout } from '../_shared/net.ts';
 
 Deno.serve(async (req: Request) => {
@@ -16,21 +15,11 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'POST attendu' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anon = Deno.env.get('SUPABASE_ANON_KEY');
   const ingestToken = Deno.env.get('INGEST_TOKEN');
-  if (!url || !anon || !ingestToken)
+  if (!url || !ingestToken)
     return json({ error: 'Configuration serveur incomplète.' }, 500);
 
-  // Résout l'appelant via son JWT (verify_jwt activé au déploiement).
-  const userClient = createClient(url, anon, {
-    global: {
-      headers: { Authorization: req.headers.get('Authorization') ?? '' },
-    },
-    auth: { persistSession: false },
-  });
-  const {
-    data: { user },
-  } = await userClient.auth.getUser();
+  const user = await requireUser(req);
   if (!user) return json({ error: 'Non autorisé.' }, 401);
 
   // Crée la notification de test (service_role) pour SON compte uniquement.
