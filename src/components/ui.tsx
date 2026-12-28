@@ -2,7 +2,7 @@ import { Badge } from '@mister-guiiug/dev-pwa-config/react/badge';
 import type { BadgeTone } from '@mister-guiiug/dev-pwa-config/react/badge';
 import { Sparkline as DwcSparkline } from '@mister-guiiug/dev-pwa-config/react/sparkline';
 import type { SimilarityBucket } from '../domain/types';
-import type { UserStatus, PricePoint } from '../store/types';
+import type { LocalListing, UserStatus, PricePoint } from '../store/types';
 import { formatPrice } from '../lib/format';
 
 /**
@@ -72,6 +72,25 @@ export const STATUS_META: Record<UserStatus, { label: string; cls: string }> = {
 export function StatusBadge({ status }: { status: UserStatus }) {
   const meta = STATUS_META[status];
   return <Badge tone={TONE_BY_CLS[meta.cls] ?? 'muted'}>{meta.label}</Badge>;
+}
+
+/** L'annonce est-elle encore en vente, d'après sa source ? */
+const SOURCE_STATUS_META: Record<
+  LocalListing['sourceStatus'],
+  { label: string; tone: BadgeTone }
+> = {
+  active: { label: 'En vente', tone: 'success' },
+  removed: { label: 'Plus en vente', tone: 'warning' },
+  unknown: { label: 'Statut inconnu', tone: 'muted' },
+};
+
+export function SourceStatusBadge({
+  status,
+}: {
+  status: LocalListing['sourceStatus'];
+}) {
+  const meta = SOURCE_STATUS_META[status];
+  return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
 export function SourceBadge({ sourceId }: { sourceId: string }) {

@@ -26,4 +26,9 @@ export interface SiteCollectResult {
   /** Objets bruts compatibles avec `parseListings` (sourceId ajouté par l'appelant). */
   raws: Array<Record<string, unknown>>;
   warnings: string[];
+  /**
+   * Identifiants externes des biens que la source DÉCLARE vendus. Ils ne sont
+   * pas dans `raws` ; l'appelant marque ceux qu'il connaît déjà.
+   */
+  sold?: string[];
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planIngestion } from './pipeline';
+import { planIngestion, planSold } from './pipeline';
 import type { ExistingListing } from './pipeline';
 import type { CanonicalListing } from '../domain/types';
 
@@ -117,5 +117,41 @@ describe('planIngestion', () => {
     });
     expect(plan.upserts[0]?.excluded).toBe(true);
     expect(plan.notifications).toHaveLength(0);
+  });
+});
+
+describe('planSold', () => {
+  const connue = (
+    externalId: string,
+    sourceStatus = 'active'
+  ): ExistingListing => ({
+    id: `id-${externalId}`,
+    sourceId: 'gti',
+    externalId,
+    sourceStatus,
+  });
+
+  it('ne rend que les annonces connues, déclarées vendues, pas encore marquées', () => {
+    const existing = [
+      connue('1-vendue'),
+      connue('2-deja-marquee', 'removed'),
+      connue('3-toujours-en-vente'),
+      { ...connue('1-vendue'), id: 'autre-agence', sourceId: 'lamy' },
+    ];
+    const plan = planSold(
+      ['gti:1-vendue', 'gti:2-deja-marquee', 'gti:4-inconnue'],
+      existing,
+      []
+    );
+    expect(plan.map(e => e.id)).toEqual(['id-1-vendue']);
+  });
+
+  it('une annonce absente du passage n’est jamais marquée', () => {
+    expect(planSold([], [connue('1')], [])).toEqual([]);
+  });
+
+  it('une annonce à vendre dans le même passage le reste', () => {
+    const incoming = [canonical({ sourceId: 'gti', externalId: '1' })];
+    expect(planSold(['gti:1'], [connue('1')], incoming)).toEqual([]);
   });
 });

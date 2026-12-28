@@ -99,7 +99,7 @@ describe('collectSitemapNetwork', () => {
         return [] as unknown as T;
       },
     };
-    const { raws, warnings } = await collectSitemapNetwork(
+    const { raws, warnings, sold } = await collectSitemapNetwork(
       {
         sitemapUrl: 'https://ex.fr/sitemap.xml',
         detailUrlPattern: '/annonces/achat/[^/]+/[^/]+/[0-9]+',
@@ -108,5 +108,6 @@ describe('collectSitemapNetwork', () => {
     );
     expect(warnings).toEqual([]);
     expect(raws.map(r => r.price)).toEqual([150000]);
+    expect(sold).toHaveLength(1);
   });
 });

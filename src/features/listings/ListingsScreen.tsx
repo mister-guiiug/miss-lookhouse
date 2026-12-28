@@ -5,6 +5,7 @@ import { formatPrice, pricePerM2, timeAgo } from '../../lib/format';
 import {
   ScoreBadge,
   SourceBadge,
+  SourceStatusBadge,
   StatusBadge,
   Sparkline,
 } from '../../components/ui';
@@ -117,6 +118,9 @@ export function ListingsScreen() {
               )}
               <div className="row" style={{ marginTop: '0.4rem' }}>
                 <SourceBadge sourceId={l.sourceId} />
+                {l.sourceStatus === 'removed' && (
+                  <SourceStatusBadge status={l.sourceStatus} />
+                )}
                 <ScoreBadge score={l.relevanceScore} label="Pert." />
                 {st && <StatusBadge status={st.status} />}
                 <span

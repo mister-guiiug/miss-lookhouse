@@ -79,10 +79,16 @@ export async function collectSitemapNetwork(
   }
 
   const raws: Array<Record<string, unknown>> = [];
+  const sold: string[] = [];
   for (const url of [...seen].slice(0, cap)) {
     try {
       const html = await ctx.fetcher.text(url);
-      if (isSold(html)) continue; // vente conclue, restée au plan de site
+      if (isSold(html)) {
+        // Vente conclue, restée au plan de site.
+        const key = listingKeyFromUrl(url);
+        if (key) sold.push(key);
+        continue;
+      }
       const ogTitle = extractMeta(html, 'og:title');
       const src = ogTitle ?? '';
       const price =
@@ -116,7 +122,7 @@ export async function collectSitemapNetwork(
     }
   }
 
-  return { raws, warnings };
+  return { raws, warnings, sold };
 }
 
 function msg(e: unknown): string {

@@ -65,7 +65,7 @@ function fixtureFetch(): SiteFetch {
 
 describe('collectWordPressRest', () => {
   it('résout les taxonomies, exclut les vendus, enrichit prix/surface', async () => {
-    const { raws, warnings } = await collectWordPressRest(
+    const { raws, warnings, sold } = await collectWordPressRest(
       {
         baseUrl: 'https://ex.fr',
         postType: 'home-details',
@@ -82,6 +82,7 @@ describe('collectWordPressRest', () => {
 
     expect(warnings).toEqual([]);
     expect(raws).toHaveLength(1); // 102 (Vendu) exclu
+    expect(sold).toEqual(['102']);
 
     // Vérifie aussi l'intégration avec le schéma ML (parseListings).
     const withSource = raws.map(r => ({ ...r, sourceId: 'laurecavard' }));

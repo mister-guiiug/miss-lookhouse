@@ -112,7 +112,7 @@ describe('collectSitemapHtml', () => {
         return [] as unknown as T;
       },
     };
-    const { raws, warnings } = await collectSitemapHtml(
+    const { raws, warnings, sold } = await collectSitemapHtml(
       {
         sitemapUrl: 'https://ex.fr/sitemap.xml',
         detailUrlPattern: '/vente/[^/]+/[^/]+/[^/]+',
@@ -121,5 +121,8 @@ describe('collectSitemapHtml', () => {
     );
     expect(warnings).toEqual([]);
     expect(raws.map(r => r.price)).toEqual([150000]);
+    // Signalé sous la même clé que celle des annonces enregistrées.
+    expect(sold).toEqual(['2-vendue']);
+    expect(raws.map(r => r.id)).toEqual(['1-a-vendre']);
   });
 });

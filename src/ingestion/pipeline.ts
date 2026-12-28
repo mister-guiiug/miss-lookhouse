@@ -230,6 +230,29 @@ export function planIngestion(
   return plan;
 }
 
+/**
+ * Annonces CONNUES que leur source déclare vendues, et qu'il reste à marquer.
+ *
+ * Sans cela, un bien vendu après sa collecte restait affiché comme à vendre :
+ * la collecte l'écarte, donc rien ne le touchait plus. Seule une vente
+ * DÉCLARÉE compte : une annonce simplement absente d'un passage peut l'être à
+ * cause d'une panne ou d'un plafond, et n'est jamais marquée ici.
+ *
+ * Une clé présente aussi dans `incoming` est à vendre ailleurs : on n'y touche
+ * pas. Idempotent : une annonce déjà marquée n'est pas rendue.
+ */
+export function planSold(
+  soldKeys: Iterable<string>,
+  existing: ExistingListing[],
+  incoming: CanonicalListing[]
+): ExistingListing[] {
+  const sold = new Set(soldKeys);
+  for (const l of incoming) sold.delete(keyOf(l));
+  return existing.filter(
+    e => sold.has(keyOf(e)) && e.sourceStatus !== 'removed'
+  );
+}
+
 interface BestMatch {
   existing: ExistingListing;
   score: number;
