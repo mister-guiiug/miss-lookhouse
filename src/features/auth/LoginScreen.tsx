@@ -6,8 +6,10 @@ import { useAuthContext } from '@mister-guiiug/dev-pwa-config/react/auth-provide
 import { adresseDeRetour } from '../../auth';
 import {
   MESSAGE_INSCRIPTION_SUR_INVITATION,
+  MESSAGE_VERSION_PERIMEE,
   messageErreurConnexion,
 } from '../../auth/inscription';
+import { mettreAJour } from '../../pwa/mettreAJour';
 
 type Mode = 'link' | 'signin' | 'signup';
 
@@ -45,6 +47,7 @@ export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -189,7 +192,8 @@ export function LoginScreen() {
             )}
 
             {error &&
-              (error === MESSAGE_INSCRIPTION_SUR_INVITATION ? (
+              (error === MESSAGE_INSCRIPTION_SUR_INVITATION ||
+              error === MESSAGE_VERSION_PERIMEE ? (
                 // Trois lignes à lire, pas une pastille : un encadré.
                 <p
                   role="alert"
@@ -213,6 +217,20 @@ export function LoginScreen() {
                   {error}
                 </p>
               ))}
+            {error === MESSAGE_VERSION_PERIMEE && (
+              <button
+                type="button"
+                className="btn"
+                style={{ width: '100%', justifyContent: 'center' }}
+                disabled={updating}
+                onClick={() => {
+                  setUpdating(true);
+                  void mettreAJour();
+                }}
+              >
+                {updating ? 'Mise à jour…' : 'Mettre à jour l’application'}
+              </button>
+            )}
             {info && (
               <p className="muted" style={{ fontSize: '0.85rem' }}>
                 {info}
