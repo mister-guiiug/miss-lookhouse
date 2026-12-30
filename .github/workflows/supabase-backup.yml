@@ -15,15 +15,13 @@ on:
   schedule:
     - cron: '41 2 * * 1'
   workflow_dispatch:
-  push:
-    branches: [ci/supabase-backup]
 
 permissions:
   contents: read
 
 jobs:
   backup:
-    uses: mister-guiiug/dev-pwa-config/.github/workflows/pwa-supabase-backup.yml@feat/sauvegarde-age
+    uses: mister-guiiug/dev-pwa-config/.github/workflows/pwa-supabase-backup.yml@v6
     with:
       project-id: ${{ vars.SUPABASE_PROJECT_ID }}
       age-recipients: >-
@@ -32,15 +30,3 @@ jobs:
     secrets:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-
-  smtp:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Le SMTP personnalisé est-il actif ?
-        env:
-          JETON: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          REF: ${{ vars.SUPABASE_PROJECT_ID }}
-        run: |
-          printf 'header = "Authorization: Bearer %s"' "$JETON" \
-            | curl --silent --show-error --fail --max-time 30 --config - "https://api.supabase.com/v1/projects/$REF/config/auth" \
-            | jq -r '"RELEVE smtp=" + (if (.smtp_host // "") == "" then "non" else "oui" end) + " email=" + (.external_email_enabled|tostring) + " autoconfirm=" + (.mailer_autoconfirm|tostring) + " inscriptions_fermees=" + (.disable_signup|tostring) + " limite_heure=" + (.rate_limit_email_sent|tostring)'
