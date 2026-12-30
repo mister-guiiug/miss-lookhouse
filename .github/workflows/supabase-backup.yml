@@ -1,0 +1,32 @@
+# Sauvegarde hebdomadaire et chiffrée de la base Supabase.
+#
+# Le fichier est rangé en artefact du run. Il est chiffré vers des clés
+# PUBLIQUES age : la clé privée ne quitte pas le poste du propriétaire, et
+# GitHub ne peut pas relire la copie. Une seule des deux clés suffit.
+#
+# Restaurer :
+#   age --decrypt -i keys.txt supabase-AAAA-MM-JJ.dump.age > base.dump
+#   pg_restore --no-owner --no-privileges --dbname "<URI cible>" base.dump
+#
+# Les fichiers de Storage ne sont pas dans la copie.
+name: Supabase backup
+
+on:
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    uses: mister-guiiug/dev-pwa-config/.github/workflows/pwa-supabase-backup.yml@v6
+    with:
+      project-id: ${{ vars.SUPABASE_PROJECT_ID }}
+      age-recipients: >-
+        age12k4qzmx5q3dqnu0jhgdtrgxaru80e9h5ysp0pygnmunf9euzgawqahl5le,
+        age1n8rfvhs83dkmr8kltalvcfrpuwt7lh6mu38n7yn5hl0sk8e5zausjztv4c
+    secrets:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
