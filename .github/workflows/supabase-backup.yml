@@ -1,0 +1,46 @@
+# Sauvegarde hebdomadaire et chiffrée de la base Supabase.
+#
+# Le fichier est rangé en artefact du run. Il est chiffré vers des clés
+# PUBLIQUES age : la clé privée ne quitte pas le poste du propriétaire, et
+# GitHub ne peut pas relire la copie. Une seule des deux clés suffit.
+#
+# Restaurer :
+#   age --decrypt -i keys.txt supabase-AAAA-MM-JJ.dump.age > base.dump
+#   pg_restore --no-owner --no-privileges --dbname "<URI cible>" base.dump
+#
+# Les fichiers de Storage ne sont pas dans la copie.
+name: Supabase backup
+
+on:
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [ci/supabase-backup]
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    uses: mister-guiiug/dev-pwa-config/.github/workflows/pwa-supabase-backup.yml@feat/sauvegarde-age
+    with:
+      project-id: ${{ vars.SUPABASE_PROJECT_ID }}
+      age-recipients: >-
+        age12k4qzmx5q3dqnu0jhgdtrgxaru80e9h5ysp0pygnmunf9euzgawqahl5le,
+        age1n8rfvhs83dkmr8kltalvcfrpuwt7lh6mu38n7yn5hl0sk8e5zausjztv4c
+    secrets:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+  smtp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Le SMTP personnalisé est-il actif ?
+        env:
+          JETON: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ vars.SUPABASE_PROJECT_ID }}
+        run: |
+          printf 'header = "Authorization: Bearer %s"' "$JETON" \
+            | curl --silent --show-error --fail --max-time 30 --config - "https://api.supabase.com/v1/projects/$REF/config/auth" \
+            | jq -r '"RELEVE smtp=" + (if (.smtp_host // "") == "" then "non" else "oui" end) + " email=" + (.external_email_enabled|tostring) + " autoconfirm=" + (.mailer_autoconfirm|tostring) + " inscriptions_fermees=" + (.disable_signup|tostring) + " limite_heure=" + (.rate_limit_email_sent|tostring)'
